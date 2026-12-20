@@ -1,283 +1,142 @@
 # Floor Inventory Validation Platform
 
-### Operational Decision-Support for Retail Inventory Execution
+### Retail Inventory Verification & Operational Decision Support
 
-Transforming raw inventory scans into prioritized operational actions.
-
-![Hero Image](assets/readme/hero_image.jpg)
-
-
----
+<p align="center">
+  <img src="assets/readme/hero_image.jpg" alt="Floor Inventory Validation Platform" width="780">
+</p>
 
 ![Python](https://img.shields.io/badge/Python-3.x-blue?logo=python)
-![Streamlit](https://img.shields.io/badge/Streamlit-App-red?logo=streamlit)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Live-FF4B4B?logo=streamlit&logoColor=white)](https://pos-option-count-app-yryunnktg2cxgfm3bh6ysf.streamlit.app/)
 ![Pandas](https://img.shields.io/badge/Pandas-Data%20Processing-150458?logo=pandas)
-![Status](https://img.shields.io/badge/Status-Production-success)
+![Status](https://img.shields.io/badge/Status-Deployed-success)
 
----
+**[Live Application & Sample Preview](https://pos-option-count-app-yryunnktg2cxgfm3bh6ysf.streamlit.app/)** · [Application Source](app.py) · [Reconciliation Engine](report_generator.py)
 
-## Live Application
+A product can be available in the stockroom yet absent from the sales floor — a potential missed selling opportunity.
 
-https://pos-option-count-app-yryunnktg2cxgfm3bh6ysf.streamlit.app/
-
-
----
-
-## Executive Summary
-
-The **Floor Inventory Validation Platform** is an operational decision-support application that helps retail teams verify floor execution against expected inventory.
-
-Instead of manually comparing inventory reports against floor scans, the platform automatically identifies discrepancies, prioritizes corrective actions, and generates operational reports that allow store teams to resolve issues faster.
-
-Designed for daily retail operations, the application transforms raw inventory data into clear, actionable recommendations.
-
----
+Developed from my experience in retail visual merchandising, the **Floor Inventory Validation Platform** automates the POS Option Count audit by reconciling expected merchandise with physical barcode scans. It turns a labor-intensive verification exercise into a structured exception report, helping store teams identify missing styles, review unexpected merchandise and prioritize corrective actions.
 
 ## Project Snapshot
 
-- **Status:** Production
-- **Workflow Time:** 5 hours → ~30 minutes
-- **Time Reduction:** ~90%
-- **Inputs:** POS Report, Floor Scan
-- **Outputs:** Operational Report, Excel
+- **Validation time:** ~5 hours → ~30 minutes
+- **Time reduction:** approximately 90% in my floor verification workflow
+- **Inputs:** POS Option Count, floor barcode scans, Jesta product mapping
+- **Outputs:** in-app operational dashboard and formatted Excel report
+- **Deployment:** Streamlit Community Cloud
 
 ---
 
-## The Challenge
+## The Business Challenge
 
-Large retail stores carry hundreds of footwear and apparel styles distributed across multiple departments.
+Retail merchandising teams need to ensure that the intended assortment is represented on the sales floor. Manually comparing hundreds of expected styles against physical scans is repetitive and makes it difficult to distinguish meaningful execution gaps from scanning or data-quality issues.
 
-Verifying that every expected product is correctly displayed on the sales floor traditionally requires manually comparing inventory reports against physical inspections.
+The important question is not simply how much inventory a store has. It is **whether the merchandise expected to be displayed is actually represented on the floor, and which discrepancies should be investigated first**.
 
-This process is repetitive, time-consuming, and makes it difficult to quickly identify:
+## From Scans to Store Actions
 
-- Missing products
-- Unexpected inventory
-- Assortment execution issues
-- Replenishment opportunities
+<p align="center">
+  <img src="assets/readme/architecture_illustration.png" alt="Conceptual architecture: POS, barcode mapping and floor scans feed the validation engine and operational reporting" width="760">
+</p>
+
+*Conceptual illustration of the input-to-report workflow. The current application provides an in-app summary and Excel export; historical trend dashboards are a future enhancement.*
+
+1. **Capture** — scan merchandise on the floor using a barcode scanner, then upload an Excel scan list or paste barcodes directly from a phone or notes app.
+2. **Map** — reconcile barcode identifiers with vendor style codes using a Jesta mapping CSV. Multiple barcodes for a style are consolidated into one scanned product option.
+3. **Compare** — identify expected styles found on the floor, expected styles not scanned and scanned styles absent from the POS expectation list. Flag duplicate scans and unmapped barcodes.
+4. **Prioritize** — rank the highest-stock missing records for follow-up (up to 50 entries), using available quantity on hand as the prioritization signal.
+5. **Act** — review the summary and export the item-level report so the team can investigate exceptions, replenish displays or correct assortment execution.
+
+This is an option-level floor execution audit, not a unit-by-unit stock count. Results depend on the completeness of the physical scan and accuracy of the POS report and barcode mapping; a missing scan is a signal to investigate, not proof that an item is physically absent.
+
+## Application Walkthrough
+
+### Guided Input
+
+The application accepts an XLSX POS report, a pasted barcode list or XLSX floor-scan file, and either the configured default mapping or an authorized replacement CSV.
+
+<p align="center"><img src="assets/readme/Upload_Inventory_App.png" alt="Guided input interface for POS report, floor scans and barcode mapping" width="650"></p>
+
+### Executive Summary & Priority Actions
+
+Open the **Preview Example** tab in the [live application](https://pos-option-count-app-yryunnktg2cxgfm3bh6ysf.streamlit.app/) to explore the dashboard without uploading company files. The built-in example uses sample data:
+
+<p align="center"><img src="assets/readme/inventory_sample_preview.jpg" alt="Sample dashboard: 542 expected styles, 511 scanned, 31 missing, 94.3% completion and priority missing products" width="720"></p>
+
+Completion is calculated as unique expected styles found divided by unique expected styles in the POS report. Unexpected styles are tracked separately.
+
+### Operational Action Report
+
+The reconciliation engine assigns one of three statuses to each product record, with a corresponding operational action:
+
+| Result | Recommended follow-up |
+|---|---|
+| Expected & found | No corrective action |
+| Expected but not scanned | Verify floor placement, replenish or correct assortment execution |
+| Scanned but not expected | Review placement or POS expectation |
+
+The Excel workbook includes seven sheets: executive summary, priority missing, missing by department, missing by brand, unexpected by brand, unexpected by department and the full POS-versus-Floor report. Filters and status formatting make the output easy to review and hand over to the store team.
 
 ---
 
-## The Solution
+## Technical Implementation
 
-The platform automates the inventory validation workflow by:
+- **[app.py](app.py)** — Streamlit interface, input validation, barcode-list preparation, mapping retrieval, report preview and Excel download.
+- **[report_generator.py](report_generator.py)** — input schema checks, barcode-to-style reconciliation, deduplication, exception classification, KPI calculations, stock-on-hand ranking and multi-sheet Excel export.
+- **Technology stack:** Python, Streamlit, Pandas, OpenPyXL, XlsxWriter and gdown.
 
-- Importing weekly POS inventory expectations
-- Processing barcode scans collected on the sales floor
-- Matching products against the merchandise database
-- Detecting missing and unexpected inventory
-- Prioritizing products requiring immediate action
-- Producing operational reports for store execution
+### Input Requirements
 
-Instead of reviewing hundreds of inventory records manually, managers receive a prioritized action list within minutes.
+| Input | Expected format |
+|---|---|
+| POS Option Count | XLSX, sheet named Master, headers on row 3, including VENDOR_STYLE_NO; QTY_ON_HAND supports priority ranking |
+| Floor scan | XLSX with barcodes in the first column, or one numeric barcode per line (8, 12, 13 or 14 digits) when pasted |
+| Jesta mapping | CSV with BAR_CODE_ID and VENDOR_STYLE_CODE; brand and description fields enrich reporting |
 
-![Hero Image](assets/readme/architecture_illustration.png)
+The application is designed for these specific export schemas; it does not query a live POS system. The configured mapping is loaded separately from the repository. Use only authorized data and mapping files. For exploration, use the sample preview instead of uploading operational records to the public deployment.
 
----
+## Run Locally
 
-## Results
-
-The implementation standardized the inventory validation process and significantly reduced the time required to identify merchandising discrepancies.
-
-## Business Impact
-
-The platform transformed a manual inventory validation process into a standardized decision-support workflow for retail operations.
-
-Key outcomes include:
-
-- Reduced inventory validation time from approximately **5 hours to around 30 minutes** (≈90% reduction)
-- Standardized the floor verification process
-- Eliminated repetitive manual comparison between reports and floor scans
-- Automatically prioritized products requiring immediate attention
-- Improved visibility into inventory execution by department and brand
-- Generated consistent operational reports for store management
-
----
-
-# Application Workflow
-
-```text
-                 POS Inventory
-                       │
-                       ▼
-              Floor Barcode Scan
-                       │
-                       ▼
-          Inventory Validation Engine
-                       │
-                       ▼
-             Product Classification
-                       │
-          ┌────────────┴────────────┐
-          ▼                         ▼
- Missing Products          Unexpected Products
-          │
-          ▼
-      Priority Ranking
-          │
-          ▼
-   Operational Action Report
-          │
-          ▼
-      Store Action Plan
+```bash
+git clone https://github.com/DiazIturbe/pos-option-count-app.git
+cd pos-option-count-app
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
 ```
 
----
-
-# Guided Workflow
-
-The application provides a structured workflow that guides users from data upload through automated validation and report generation.
-
-Minimal user interaction is required, allowing operational staff to generate reports consistently without technical knowledge.
-
-![Application Overview](assets/readme/Overview_Inventory_App.png)
-
----
-
-# Inventory Processing
-
-Weekly inventory expectations and floor scans are uploaded through a guided interface.
-
-The platform validates every uploaded file before processing begins, reducing preparation errors and ensuring consistent data quality.
-
-![Upload Workflow](assets/readme/Upload_Inventory_App.png)
-
----
-
-# Operational Dashboard
-
-After processing, managers receive an executive dashboard summarizing inventory execution.
-
-The dashboard immediately highlights overall completion, missing products, unexpected items, and key operational indicators.
-
-![Executive Dashboard](assets/readme/Executive_Summary_Inventory_App.png)
-
----
-
-# Priority Actions
-
-Rather than presenting raw inventory data, the platform ranks missing products according to business impact.
-
-Products that are expected on the sales floor but remain in stock are automatically prioritized, allowing teams to focus first on the actions that will have the greatest operational value.
-
-![Priority Missing Products](assets/readme/Missing_Products_Inventory_App.png)
-
----
-
-# Operational Insights
-
-Inventory discrepancies are summarized by department and by brand, allowing managers to identify recurring execution issues and prioritize merchandising efforts.
-
-These summaries provide an immediate understanding of where operational attention is required.
-
-![Inventory Analysis](assets/readme/Missing_Brand_Inventory_App.png)
-
----
-
-# Operational Action Report
-
-Every inventory validation produces a structured operational report.
-
-Each product is classified according to its execution status and assigned a recommended action, allowing store teams to begin replenishment, validation, or assortment correction immediately.
-
-![Operational Report](assets/readme/Operational_Report.png)
-
----
-
-# Business Impact
-
-The platform transforms raw inventory scans into actionable operational intelligence.
-
-### Benefits
-
-- Faster inventory validation
-- Reduced manual comparison
-- Standardized reporting
-- Prioritized corrective actions
-- Improved merchandising execution
-- Better inventory visibility
-- Consistent decision support
-
----
-
-## Key Capabilities
-
-- Guided upload workflow
-- Barcode reconciliation
-- POS validation
-- Product classification
-- Missing inventory detection
-- Unexpected inventory detection
-- Priority ranking
-- Department analysis
-- Brand analysis
-- Executive dashboard
-- Operational report generation
-
----
-
-## Technology Stack
-
-| Category | Technologies |
-|----------|--------------|
-| Programming | Python |
-| Framework | Streamlit |
-| Data Processing | Pandas |
-| Reporting | HTML, Excel |
-| Data Analysis | NumPy |
-| Excel Automation | OpenPyXL |
-
----
+The activation command above is for macOS and Linux. The example preview requires no company files. To generate a report, supply compatible authorized inputs and either an available configured mapping or a replacement CSV.
 
 ## Repository Structure
 
 ```text
-app.py
-Main Streamlit application
-
-report_generator.py
-Inventory processing engine
-
-assets/
-README images
-
-requirements.txt
-Project dependencies
+📁 assets/
+├── 📁 readme/              Documentation visuals
+└── 📄 hero_image.jpg      Application background
+📁 .devcontainer/          Development environment configuration
+📄 app.py                   Streamlit application
+📄 report_generator.py      Validation and reporting engine
+📄 requirements.txt         Python dependencies
+📄 hero_image.jpg           Additional image asset
+📄 .gitignore
+📄 README.md
 ```
 
----
+## Roadmap
 
-## Future Roadmap
-
-### Next Release
-
-- PDF report generation
-- Interactive visualizations
-- Historical inventory trends
-- Performance improvements
-
-### Future Vision
-
-- Multi-store support
-- Regional dashboards
-- Power BI integration
-- Cloud deployment
-- Predictive inventory analytics
-- Mobile-friendly reports
+- Synthetic test datasets and automated reconciliation tests
+- Historical floor-execution trends and recurring exception analysis
+- Multi-store comparisons and regional reporting
+- Expanded priority logic using commercial metrics and merchandising context
+- Additional report export formats and integrations
 
 ---
 
-## About the Author
+## Author
 
 **Diego Díaz Iturbe**
 
-Data Analytics • Automation • Cloud • GIS
+Business Transformation · Data & Analytics · Digital Innovation
 
-I enjoy solving operational problems by combining data analytics, automation, and visualization into practical decision-support systems.
-
-- Portfolio: https://impactomex.wixsite.com/eportfolio
-- LinkedIn: https://linkedin.com/in/diaziturbe
-
----
-
-*If you found this project interesting, feel free to star the repository or connect with me on LinkedIn.*
+[Portfolio](https://impactomex.wixsite.com/eportfolio) · [LinkedIn](https://www.linkedin.com/in/diaziturbe/)
